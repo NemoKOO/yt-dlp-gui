@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Resources;
 using System.Runtime.CompilerServices;
@@ -18,18 +19,6 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 #endregion /* Namespace Dependencies */
-
-#region Assembly Information
-// 程序集的相關信息，修改以下特性値以更新程序集的關聯信息。
-[assembly: AssemblyProduct("yt-dlp-gui")]
-[assembly: AssemblyCopyright("MIT License")]
-[assembly: AssemblyTitle("yt-dlp Portable Lightweight GUI (Recommended for Windows 10/11 x64)")]
-[assembly: AssemblyDescription("https://github.com/linblank/yt-dlp-gui-for-beginners")]
-// 程序集的版本信息
-[assembly: AssemblyFileVersion("0.6.3")]
-[assembly: AssemblyInformationalVersion("Release")]
-[assembly: AssemblyVersion("0.6.*")]
-#endregion /* Assembly Information */
 
 namespace YtDlpGuiMvp
 {
@@ -109,8 +98,9 @@ namespace YtDlpGuiMvp
         private         readonly Button                 btnUpdateComponents     = new Button();
         private         readonly Button[]               btnSelectMode           = { new Button(), new Button(), new Button() };
         private         readonly CheckBox               chkAria2c               = new CheckBox();
-        private         readonly CheckBox               chkFirefox              = new CheckBox();
+        private         readonly CheckBox               chkCookie               = new CheckBox();
         private         readonly CheckBox               chkPlaylist             = new CheckBox();
+        private         readonly ComboBox               cmbBrowser              = new ComboBox();
         private         readonly ComboBox               cmbMaxConnections       = new ComboBox();
         private         readonly ComboBox               cmbSplitChunkSize       = new ComboBox();
         private         readonly ComboBox               cmbSubtitleLanguage     = new ComboBox();
@@ -140,6 +130,14 @@ namespace YtDlpGuiMvp
     #endif
         {
             var version     = Assembly.GetExecutingAssembly().GetName().Version;
+            var metaData    = Assembly.GetExecutingAssembly().GetCustomAttributes<AssemblyMetadataAttribute>();
+            var buildData   = string.Empty;
+
+            if (metaData.Any())
+            {
+                var attr = metaData.FirstOrDefault(a => a.Key == "BuildDate");
+                buildData = (null == attr) ? string.Empty : attr.Value;
+            }
 
             AutoScaleMode   = System.Windows.Forms.AutoScaleMode.None/* System.Windows.Forms.AutoScaleMode.Font */;
             BackColor       = Color.FromArgb(237, 242, 248);
@@ -147,12 +145,12 @@ namespace YtDlpGuiMvp
             Icon            = GetWinFormsIconFromResource()/* SystemIcons.Application */;
             MinimumSize     = new Size(760, 700);
             Padding         = new Padding(14);
-            Size            = new Size(960, 800);
+            Size            = new Size(1080, 900);
             StartPosition   = FormStartPosition.CenterScreen;
             Text            = Process.GetCurrentProcess().ProcessName + " · MVP v" +
                               FileVersionInfo.GetVersionInfo(this.GetType().Assembly.Location).FileVersion +
-                              "(" + Application.ProductVersion + " Revison: " + version.Revision + ", " +
-                              " Build: " + version.Build + ")";
+                              "(" + "Release Revison: " + version.Revision + ", " +
+                              " Build: " + version.Build + "." + Application.ProductVersion + ")";
             FormClosing    += OnFormClosing;
             ui              = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
 
@@ -166,19 +164,19 @@ namespace YtDlpGuiMvp
                     ColorMode = SystemTheme.DisplayMode.DarkMode
                 };
 
-            BuildUi();
+                BuildUi();
 
-            if (checkComponentsOnShown) Shown += (s, e) =>
-                                                 {
-                                                 // Render Buttons of SelectMode since sysTheme is initialized
-                                                    btnSelectMode_EventHandler_Click_SelectMode(0);
-                                                    StyleButton(btnDownload, sysTheme.OScolors.Accent,
-                                                                             sysTheme.OScolors.TextActive);
-                                                    StyleButton(btnUpdateComponents, ControlPaint.Dark(Color.FromArgb(221, 241, 238)),
-                                                                                     ControlPaint.Light(Color.FromArgb(17, 105, 98)));
-                                                    pgbDownload.ProgressBarColor = ControlPaint.Light(Color.FromArgb(198, 239, 206));
-                                                    CheckComponentsOnStartup();
-                                                 };
+                if (checkComponentsOnShown) Shown += (s, e) =>
+                                                     {
+                                                     // Render Buttons of SelectMode since sysTheme is initialized
+                                                        btnSelectMode_EventHandler_Click_SelectMode(0);
+                                                        StyleButton(btnDownload, sysTheme.OScolors.Accent,
+                                                                                 sysTheme.OScolors.TextActive);
+                                                        StyleButton(btnUpdateComponents, ControlPaint.Dark(Color.FromArgb(221, 241, 238)),
+                                                                                         ControlPaint.Light(Color.FromArgb(17, 105, 98)));
+                                                        pgbDownload.ProgressBarColor = Color.FromArgb(203, 255, 190);
+                                                        CheckComponentsOnStartup();
+                                                     };
             }
             else
         #endif
@@ -310,14 +308,19 @@ namespace YtDlpGuiMvp
             languageLabel.Size                              = new Size(77, 40);
             optionRow.Controls.Add(languageLabel);
 
+            chkPlaylist.AutoSize                            = true;
+            chkPlaylist.Text                                = "下載播放列表";
+            chkPlaylist.Margin                              = new Padding(20, 7, 0, 7);
+
             cmbSubtitleLanguage.Dock                        = DockStyle.None;
             cmbSubtitleLanguage.DropDownStyle               = ComboBoxStyle.DropDownList;
             cmbSubtitleLanguage.FlatStyle                   = FlatStyle.Standard;
             cmbSubtitleLanguage.Items.AddRange(new object[] { "簡體中文", "正體中文", "英文" });
-            cmbSubtitleLanguage.Margin                      = new Padding(0, 5, 0, 0);
+            cmbSubtitleLanguage.Margin                      = new Padding(0, 5, 0, 5);
             cmbSubtitleLanguage.SelectedIndex               = 1;
-            cmbSubtitleLanguage.Width                       = 133;
+            cmbSubtitleLanguage.Width                       = 85;
             optionRow.Controls.Add(cmbSubtitleLanguage);
+            optionRow.Controls.Add(chkPlaylist);
             root.Controls.Add(optionRow, 0, 5);
 
             var resolutionRow                               = new FlowLayoutPanel();
@@ -376,59 +379,71 @@ namespace YtDlpGuiMvp
             root.Controls.Add(lblSavePreview, 0, 9);
 
             var checkRow                                    = new FlowLayoutPanel();
-            chkAria2c.AutoSize                              = true;
-            chkAria2c.Text                                  = "使用aria2c下載：";
-            chkAria2c.Margin                                = new Padding(0, 10, 0, 0);
-            chkAria2c.CheckedChanged                       += (s, e) => chkAria2c_EventHandler_CheckedChanged();
-
-            chkFirefox.AutoSize                             = true;
             checkRow.Dock                                   = DockStyle.Fill;
             checkRow.FlowDirection                          = FlowDirection.LeftToRight;
-            chkFirefox.Margin                               = new Padding(0, 10, 6, 0);
-            chkFirefox.Text                                 = "讀取 Firefox Cookies（需要驗證時）";
 
-            chkPlaylist.AutoSize                            = true;
-            chkPlaylist.Text                                = "下載播放列表";
-            chkPlaylist.Margin                              = new Padding(0, 10, 16, 0);
+            chkAria2c.AutoSize                              = true;
+            chkAria2c.Dock                                  = DockStyle.Fill;
+            chkAria2c.Text                                  = "使用aria2c下載：";
+            chkAria2c.Margin                                = new Padding(20, 7, 0, 7);
+            chkAria2c.CheckedChanged                       += (s, e) => chkAria2c_EventHandler_CheckedChanged();
 
-            cmbSplitChunkSize.Dock                          = DockStyle.Fill;
-            cmbSplitChunkSize.DropDownStyle                 = ComboBoxStyle.DropDownList;
-            cmbSplitChunkSize.FlatStyle                     = FlatStyle.Standard;
-            cmbSplitChunkSize.Items.AddRange(new object[] { "   1M", "   2M", "   4M", "   8M", "  16M", "  32M",
-                                                            "  64M", " 128M", " 256M", " 512M", "1024M" });
-            cmbSplitChunkSize.Margin                        = new Padding(0, 10, 12, 0);
-            cmbSplitChunkSize.SelectedIndex                 = 0;
-            cmbSplitChunkSize.Width                         = 70;
+            chkCookie.AutoSize                              = true;
+            chkCookie.Margin                                = new Padding(0, 7, 0, 7);
+          //chkCookie.Text                                  = "讀取 Firefox Cookies（需要驗證時）";
+            chkCookie.Text                                  = "讀取 Cookies（需要驗證時）：";
+            chkCookie.CheckedChanged                       += (s, e) => chkCookie_EventHandler_CheckedChanged();
+
+            cmbBrowser.Dock                                 = DockStyle.Fill;
+            cmbBrowser.DropDownStyle                        = ComboBoxStyle.DropDownList;
+            cmbBrowser.FlatStyle                            = FlatStyle.Standard;
+            cmbBrowser.Items.AddRange(new object[] { "Brave", "Chrome", "Edge", "Firefox" });
+            cmbBrowser.Margin                               = new Padding(0, 5, 20, 5);
+            cmbBrowser.SelectedIndex                        = 3;
+            cmbBrowser.Width                                = 80;
 
             cmbMaxConnections.Dock                          = DockStyle.Fill;
             cmbMaxConnections.DropDownStyle                 = ComboBoxStyle.DropDownList;
             cmbMaxConnections.FlatStyle                     = FlatStyle.Standard;
             cmbMaxConnections.Items.AddRange(new object[] { " 1", " 2", " 3", " 4", " 5", " 6", " 7", " 8",
                                                             " 9", "10", "11", "12", "13", "14", "15", "16" });
-            cmbMaxConnections.Margin                        = new Padding(0, 10, 12, 0);
+            cmbMaxConnections.Margin                        = new Padding(0, 5, 0, 5);
             cmbMaxConnections.SelectedIndex                 = 15;
             cmbMaxConnections.Width                         = 40;
 
+            cmbSplitChunkSize.Dock                          = DockStyle.Fill;
+            cmbSplitChunkSize.DropDownStyle                 = ComboBoxStyle.DropDownList;
+            cmbSplitChunkSize.FlatStyle                     = FlatStyle.Standard;
+            cmbSplitChunkSize.Items.AddRange(new object[] { "   1M", "   2M", "   4M", "   8M", "  16M", "  32M",
+                                                            "  64M", " 128M", " 256M", " 512M", "1024M" });
+            cmbSplitChunkSize.Margin                        = new Padding(0, 5, 12, 5);
+            cmbSplitChunkSize.SelectedIndex                 = 0;
+            cmbSplitChunkSize.Width                         = 70;
+
             var maxConnectionsLabel                         = MakeLabel("最大連接數");
+            maxConnectionsLabel.AutoEllipsis                = true;
             maxConnectionsLabel.Dock                        = DockStyle.Fill;
-            maxConnectionsLabel.Margin                      = new Padding(0, 10, 8, 0);
+            maxConnectionsLabel.Margin                      = new Padding(0, 5, 4, 5);
             maxConnectionsLabel.Size                        = new Size(80, 38);
 
-            var chunkSizeLabel                              = MakeLabel("分塊字節");
+            var chunkSizeLabel                              = MakeLabel("/ 分塊字節");
+            chunkSizeLabel.AutoEllipsis                     = true;
             chunkSizeLabel.Dock                             = DockStyle.Fill;
-            chunkSizeLabel.Margin                           = new Padding(0, 10, 8, 0);
-            chunkSizeLabel.Size                             = new Size(70, 38);
+            chunkSizeLabel.Margin                           = new Padding(0, 5, 0, 5);
+            chunkSizeLabel.Size                             = new Size(75, 38);
 
-            checkRow.Controls.Add(chkFirefox);
-            checkRow.Controls.Add(chkPlaylist);
+          //checkRow.Controls.Add(chkPlaylist);
+            checkRow.Controls.Add(chkCookie);
+            checkRow.Controls.Add(cmbBrowser);
             checkRow.Controls.Add(chkAria2c);
             checkRow.Controls.Add(maxConnectionsLabel);
             checkRow.Controls.Add(cmbMaxConnections);
             checkRow.Controls.Add(chunkSizeLabel);
             checkRow.Controls.Add(cmbSplitChunkSize);
             chkAria2c_EventHandler_CheckedChanged();
+            chkCookie_EventHandler_CheckedChanged();
             root.Controls.Add(checkRow, 0, 10);
-            ttpTips.SetToolTip(chkFirefox, "先用 Firefox 打開影片目標網址並刷新頁面，再勾選。Cookies 可能包含登録狀態。");
+            ttpTips.SetToolTip(chkCookie, "先用 " + cmbBrowser.Text + " 打開影片目標網址並刷新頁面，再勾選。Cookies 可能包含登録狀態。");
 
             var buttonRow                                   = new FlowLayoutPanel();
             buttonRow.Dock                                  = DockStyle.Fill;
@@ -592,7 +607,7 @@ namespace YtDlpGuiMvp
 
             args.Append("--ffmpeg-location ").Append(Quote(appDir)).Append(" -P ").Append(Quote(folder)).Append(' ');
 
-            if (chkFirefox.Checked) args.Append("--cookies-from-browser firefox ");
+            if (chkCookie.Checked) args.Append("--cookies-from-browser ").Append(cmbBrowser.Text.ToLower()).Append(' ');
 
             switch (selectedMode)
             {
@@ -674,7 +689,7 @@ namespace YtDlpGuiMvp
         }
 
         private void RunDownload(string ytDlp, string args, string appDir, string folder, bool subtitleMode,
-                                 SubtitleSnapshot subtitleBefore, bool usedFirefoxCookies)
+                                 SubtitleSnapshot subtitleBefore, bool usedCookies)
         {
             try
             {
@@ -739,21 +754,21 @@ namespace YtDlpGuiMvp
                         {
                             lblStatus.Text = lastErrorMessage ?? "下載失敗；請查看下方運行記録。";
                             if (douyinCookieError)
-                                AppendLog(usedFirefoxCookies
-                                    ? "提示：已經使用 Firefox Cookies 但抖音仍返回空數據。这可能是站點接口限制；請確認 Firefox 中能播放該影片，並關注 yt-dlp 抖音站點問題。"
-                                    : "提示：先在 Firefox 中打開並刷新該抖音影片，再勾選「讀取 Firefox Cookies」重試。此方法也不保證站點接口一定可用。");
+                                AppendLog(usedCookies
+                                    ? "提示：已經使用 " + cmbBrowser.Text + " Cookies 但抖音仍返回空數據。这可能是站點接口限制；請確認 " + cmbBrowser.Text + " 中能播放該影片，並關注 yt-dlp 抖音站點問題。"
+                                    : "提示：先在 " + cmbBrowser.Text + " 中打開並刷新該抖音影片，再勾選「讀取 Cookies」重試。此方法也不保證站點接口一定可用。");
                         }
-                        chkFirefox.Checked = false;
+                        chkCookie.Checked = false;
                     });
                 }
             }
             catch (OperationCanceledException)
             {
-                PostUi(() => { SetBusy(false); lblStatus.Text = "已取消。"; chkFirefox.Checked = false; });
+                PostUi(() => { SetBusy(false); lblStatus.Text = "已取消。"; chkCookie.Checked = false; });
             }
             catch (Exception ex)
             {
-                PostUi(() => { SetBusy(false); lblStatus.Text = "啓動失敗：" + ex.Message; AppendLog(ex.ToString()); chkFirefox.Checked = false; });
+                PostUi(() => { SetBusy(false); lblStatus.Text = "啓動失敗：" + ex.Message; AppendLog(ex.ToString()); chkCookie.Checked = false; });
             }
             finally { currentProcess = null; }
         }
@@ -855,15 +870,15 @@ namespace YtDlpGuiMvp
             if (isDouyinDownload && line.IndexOf("Fresh cookies", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 douyinCookieError = true;
-                return chkFirefox.Checked
+                return chkCookie.Checked
                     ? "抖音仍未返回影片數據；即使有新鮮 Cookies，站點接口也可能限制提取。"
-                    : "抖音要求新鮮 Cookies；請先在 Firefox 打開影片，再勾選讀取。";
+                    : "抖音要求新鮮 Cookies；請先在 " + cmbBrowser.Text + " 打開影片，再勾選讀取。";
             }
-            if (line.IndexOf("not a bot", StringComparison.OrdinalIgnoreCase) >= 0) return "YouTube 要求登録確認：可勾選讀取 Firefox Cookies。";
+            if (line.IndexOf("not a bot", StringComparison.OrdinalIgnoreCase) >= 0) return "YouTube 要求登録確認：可勾選讀取 " + cmbBrowser.Text + " Cookies。\r\n若選用Brave，請先關閉瀏覽器再重試。";
             if (line.IndexOf("HTTP Error 429", StringComparison.OrdinalIgnoreCase) >= 0) return "字幕請求被限流（429）；請稍後重試，避免短時間連續下載。";
             if (line.IndexOf("DPAPI", StringComparison.OrdinalIgnoreCase) >= 0) return "Chrome Cookies 解密失敗；請使用 Firefox。";
-            if (line.IndexOf("private video", StringComparison.OrdinalIgnoreCase) >= 0) return "此影片需要訪問權限；可勾選讀取 Firefox Cookies。";
-            if (line.IndexOf("Could not copy Firefox cookie database", StringComparison.OrdinalIgnoreCase) >= 0) return "無法讀取 Firefox 登録状态；請完全關閉 Firefox 後重試。";
+            if (line.IndexOf("private video", StringComparison.OrdinalIgnoreCase) >= 0) return "此影片需要訪問權限；可勾選 「讀取 Cookies」。";
+            if (line.IndexOf("Could not copy" + cmbBrowser.Text + " cookie database", StringComparison.OrdinalIgnoreCase) >= 0) return "無法讀取 " + cmbBrowser.Text + " 登録状态；請完全關閉 " + cmbBrowser.Text + " 後重試。";
             return "下載遇到錯誤；請查看運行記録。";
         }
 
@@ -904,8 +919,8 @@ namespace YtDlpGuiMvp
             btnUpdateComponents.Enabled = !busy;
             btnBrowse.Enabled           = !busy;
 
-            chkAria2c.Enabled       = !busy;
-            chkFirefox.Enabled          = !busy;
+            chkAria2c.Enabled           = !busy;
+            chkCookie.Enabled          = !busy;
             chkPlaylist.Enabled         = !busy;
 
             cmbMaxConnections.Enabled   = !busy && chkAria2c.Checked;
@@ -1160,19 +1175,19 @@ namespace YtDlpGuiMvp
 
             isDouyinDownload = IsDouyinUrl(url);
             bool cookiesConfirmed = false;
-            if (isDouyinDownload && !chkFirefox.Checked)
+            if (isDouyinDownload && !chkCookie.Checked)
             {
-                var choice = MBOX_I("抖音經常要求新鮮 Cookies（不一定需要登録）。請先在 Firefox 中打開該抖音鏈接並刷新頁面。\n\n" +
-                                    "現在從 Firefox 讀取 Cookies 嗎？選擇「否」會繼續嘗試無 Cookies 下載，但可能失敗。",
+                var choice = MBOX_I("抖音經常要求新鮮 Cookies（不一定需要登録）。請先在 " + cmbBrowser.Text + " 中打開該抖音鏈接並刷新頁面。\n\n" +
+                                    "現在從 " + cmbBrowser.Text + " 讀取 Cookies 嗎？\n選擇「否」會繼續嘗試無 Cookies 下載，但可能失敗。",
                                     "抖音訪問提示", MessageBoxButtons.YesNoCancel);
                 if (choice == DialogResult.Cancel) return;
-                if (choice == DialogResult.Yes) { chkFirefox.Checked = true; cookiesConfirmed = true; }
+                if (choice == DialogResult.Yes) { chkCookie.Checked = true; cookiesConfirmed = true; }
             }
             if (chkPlaylist.Checked && DialogResult.OK != MBOX_Q("你選擇了下載整箇播放列表。請確認鏈接中的播放列表數量不會過大。", "確認批量下載")) return;
-            if (chkFirefox.Checked  && !cookiesConfirmed &&
-                DialogResult.OK != MBOX_I("將從 Firefox 讀取 Cookies，可能包含登録状态。" +
-                                          "請僅下載你有權訪問和使用的内容；如果讀取失敗，可先完全關閉 Firefox 後重試。",
-                                          "使用 Firefox Cookies", MessageBoxButtons.OKCancel)) return;
+            if (chkCookie.Checked  && !cookiesConfirmed &&
+                DialogResult.OK != MBOX_I("將從 " + cmbBrowser.Text + " 讀取 Cookies，可能包含登録状态。" +
+                                          "請僅下載你有權訪問和使用的内容；\n 如果讀取失敗，可先完全關閉 " + cmbBrowser.Text + " 後重試。",
+                                          "使用 " + cmbBrowser.Text + " Cookies", MessageBoxButtons.OKCancel)) return;
 
             try { Directory.CreateDirectory(folder); }
             catch (Exception ex)
@@ -1197,13 +1212,13 @@ namespace YtDlpGuiMvp
             noSubtitles             = false;
             lastErrorMessage        = null;
             douyinCookieError       = false;
-            bool usedFirefoxCookies = chkFirefox.Checked;
+            bool usedCookies = chkCookie.Checked;
             SetBusy(true);
             lblStatus.Text          = "正在分析鏈接……";
             var args                = BuildArguments(url, folder, appDir);
-            AppendLog("[Command] yt-dlp "+args);
+            AppendLog("[Command] yt-dlp "+args+"\n\n");
 
-            var worker              = new Thread(() => RunDownload(ytDlp, args, appDir, folder, subtitleMode, subtitleBefore, usedFirefoxCookies));
+            var worker              = new Thread(() => RunDownload(ytDlp, args, appDir, folder, subtitleMode, subtitleBefore, usedCookies));
             worker.IsBackground     = true;
             worker.Start();
         }
@@ -1269,6 +1284,11 @@ namespace YtDlpGuiMvp
         {
             cmbMaxConnections.Enabled = chkAria2c.Checked;
             cmbSplitChunkSize.Enabled = chkAria2c.Checked;
+        }
+
+        private void chkCookie_EventHandler_CheckedChanged()
+        {
+            cmbBrowser.Enabled = chkCookie.Checked;
         }
 
         private void txtSavePath_EventHandler_TextChanged_UpdateFolderPreview()

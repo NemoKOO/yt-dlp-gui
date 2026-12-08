@@ -47,7 +47,7 @@ namespace YtDlpGuiMvp
                 var subtitleLanguage = (ComboBox)type.GetField("cmbSubtitleLanguage", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(form);
                 var videoResolution = (ComboBox)type.GetField("cmbVideoResolution", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(form);
                 var modeButtons = (Button[])type.GetField("btnSelectMode", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(form);
-                var firefox = (CheckBox)type.GetField("chkFirefox", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(form);
+                var cookie = (CheckBox)type.GetField("chkCookie", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(form);
                 var playlist = (CheckBox)type.GetField("chkPlaylist", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(form);
                 const string url = "https://example.com/video?a=1&b=2";
                 const string folder = @"C:\影片 下載\";
@@ -76,7 +76,7 @@ namespace YtDlpGuiMvp
                 Check(modeButtons[0].Parent is FlowLayoutPanel && modeButtons[0].TextAlign == System.Drawing.ContentAlignment.MiddleCenter && modeButtons[0].Width >= 100, "按鈕佈局及文字繪製參數");
                 selectMode.Invoke(form, new object[] { 1 });
                 Check(!videoResolution.Enabled, "音訊模式禁用解析度");
-                firefox.Checked = true;
+                cookie.Checked = true;
                 playlist.Checked = true;
                 string audio = (string)build.Invoke(form, new object[] { url, folder, appDir });
                 Check(audio.Contains("--yes-playlist") && audio.Contains("--cookies-from-browser firefox") && audio.Contains("-t mp3"), "音訊、Firefox 和列表參數");
@@ -118,9 +118,9 @@ namespace YtDlpGuiMvp
                 Check(!(bool)isDouyin.Invoke(null, new object[] { "https://notdouyin.com/video" }), "抖音域名邊界");
                 type.GetField("isDouyinDownload", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(form, true);
                 var friendly = type.GetMethod("FriendlyError", BindingFlags.NonPublic | BindingFlags.Instance);
-                firefox.Checked = false;
+                cookie.Checked = false;
                 Check(((string)friendly.Invoke(form, new object[] { "ERROR: Fresh cookies (not necessarily logged in) are needed" })).Contains("新鮮 Cookies"), "無 Cookies 抖音提示");
-                firefox.Checked = true;
+                cookie.Checked = true;
                 Check(((string)friendly.Invoke(form, new object[] { "ERROR: Fresh cookies (not necessarily logged in) are needed" })).Contains("站點接口"), "有 Cookies 抖音提示");
                 Check(((string)friendly.Invoke(form, new object[] { "ERROR: HTTP Error 429: Too Many Requests" })).Contains("限流"), "字幕限流提示");
                 TestSubtitleConversion(form, type);

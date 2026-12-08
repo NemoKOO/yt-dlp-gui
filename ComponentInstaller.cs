@@ -26,8 +26,8 @@ namespace YtDlpGuiMvp
         // deno.exe
         internal const    string    DenoUrl                   = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip";
         internal const    string    DenoChecksumsUrl          = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip.sha256sum";
-        internal const    string    DenoBackupUrl             = "https://dl.deno.land/release/v2.9.6/deno-x86_64-pc-windows-msvc.zip";
-        internal const    string    DenoBackupChecksumsUrl    = "https://dl.deno.land/release/v2.9.6/deno-x86_64-pc-windows-msvc.zip.sha256sum";
+        internal const    string    DenoBackupUrl             = "https://dl.deno.land/release/v2.9.8/deno-x86_64-pc-windows-msvc.zip";
+        internal const    string    DenoBackupChecksumsUrl    = "https://dl.deno.land/release/v2.9.8/deno-x86_64-pc-windows-msvc.zip.sha256sum";
         // ffmpeg.exe & ffprobe.exe
         internal const    string    FfmpegUrl                 = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip";
         internal const    string    FfmpegChecksumsUrl        = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/checksums.sha256";
@@ -36,8 +36,8 @@ namespace YtDlpGuiMvp
         // yt-dlp.exe
         internal const    string    YtDlpUrl                  = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe";
         internal const    string    YtDlpChecksumsUrl         = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS";
-        internal const    string    YtDlpBackupUrl            = "https://github.com/yt-dlp/yt-dlp/releases/download/2026.08.19/yt-dlp.exe";
-        internal const    string    YtDlpBackupChecksumsUrl   = "https://github.com/yt-dlp/yt-dlp/releases/download/2026.08.19/SHA2-256SUMS";
+        internal const    string    YtDlpBackupUrl            = "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/yt-dlp.exe";
+        internal const    string    YtDlpBackupChecksumsUrl   = "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/SHA2-256SUMS";
 
         private sealed class DownloadSource
         {
