@@ -38,7 +38,7 @@ namespace YtDlpGuiMvp
             Version windows = Environment.OSVersion.Version;
             if (IsWindows7OrOlder(Environment.OSVersion.Platform, windows))
             {
-                 MessageBox.Show("此公開版使用的 yt-dlp 官方程式已不支援 Windows 7，" +
+                 MessageBox.Show("本程式所依赖的公開版 yt-dlp 官方程式已不支援 Windows 7，" +
                                  "因此無法透過安裝或複製 python310.dll 來修復。\n\n" +
                                  "請在 Windows 10/11 x64 上使用。若必須繼續使用 Windows 7，" +
                                  "需要自行維護和測試專用的舊版元件組合；本程式不會在 Win7 上自動下載不相容的元件。",
@@ -150,7 +150,7 @@ namespace YtDlpGuiMvp
             Text            = Process.GetCurrentProcess().ProcessName + " · MVP v" +
                               FileVersionInfo.GetVersionInfo(this.GetType().Assembly.Location).FileVersion +
                               "(" + "Release Revison: " + version.Revision + ", " +
-                              " Build: " + version.Build + "." + Application.ProductVersion + ")";
+                              " Build: " + Application.ProductVersion + "." + version.Build + ")";
             FormClosing    += OnFormClosing;
             ui              = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
 
@@ -755,8 +755,8 @@ namespace YtDlpGuiMvp
                             lblStatus.Text = lastErrorMessage ?? "下載失敗；請查看下方運行記録。";
                             if (douyinCookieError)
                                 AppendLog(usedCookies
-                                    ? "提示：已經使用 " + cmbBrowser.Text + " Cookies 但抖音仍返回空數據。这可能是站點接口限制；請確認 " + cmbBrowser.Text + " 中能播放該影片，並關注 yt-dlp 抖音站點問題。"
-                                    : "提示：先在 " + cmbBrowser.Text + " 中打開並刷新該抖音影片，再勾選「讀取 Cookies」重試。此方法也不保證站點接口一定可用。");
+                                    ? "[ WARN ] 提示：已經使用 " + cmbBrowser.Text + " Cookies 但抖音仍返回空數據。这可能是站點接口限制；請確認 " + cmbBrowser.Text + " 中能播放該影片，並關注 yt-dlp 抖音站點問題。"
+                                    : "[ WARN ] 提示：先在 " + cmbBrowser.Text + " 中打開並刷新該抖音影片，再勾選「讀取 Cookies」重試。此方法也不保證站點接口一定可用。");
                         }
                         chkCookie.Checked = false;
                     });
@@ -768,7 +768,7 @@ namespace YtDlpGuiMvp
             }
             catch (Exception ex)
             {
-                PostUi(() => { SetBusy(false); lblStatus.Text = "啓動失敗：" + ex.Message; AppendLog(ex.ToString()); chkCookie.Checked = false; });
+                PostUi(() => { SetBusy(false); lblStatus.Text = "啓動失敗：" + ex.Message; AppendLog("[ EXCP ] " + ex.ToString()); chkCookie.Checked = false; });
             }
             finally { currentProcess = null; }
         }
@@ -853,7 +853,7 @@ namespace YtDlpGuiMvp
                 }
                 else
                 {
-                    AppendLog(line);
+                    AppendLog("[ INFO ] " + line);
 
                     if (line.IndexOf("[Merger]"      , StringComparison.OrdinalIgnoreCase) >= 0 ||
                          line.IndexOf("[ExtractAudio]", StringComparison.OrdinalIgnoreCase) >= 0)
@@ -939,7 +939,11 @@ namespace YtDlpGuiMvp
             {
                 chkAria2c.Checked = true;
                 chkAria2c.Enabled = true;
-                lblStatus.Text    = "運行組件完整，可以開始下載。";
+                lblStatus.Text    = "運行組件完整";
+
+                StartBackgroundThread( new Thread(() => ExecuteCommand("deno"  , "upgrade")) );
+                StartBackgroundThread( new Thread(() => ExecuteCommand("yt-dlp", "-U"     )) );
+
                 return;
             }
 
@@ -964,20 +968,19 @@ namespace YtDlpGuiMvp
             {
                 chkAria2c.Checked = true;
                 chkAria2c.Enabled = true;
-                lblStatus.Text    = "五箇運行組件均已安裝。";
+                lblStatus.Text    = "運行組件完整。";
                 return;
             }
 
             txtLog.Clear();
             pgbDownload.Value   = 0;
             cancelling          = false;
-            AppendLog("將安裝：" + String.Join("、", missing));
-            AppendLog("只使用項目官方或官方上游綫路；每箇文件安裝前都會校核官方 SHA-256。");
+            AppendLog("[ INFO ] 將安裝：" + String.Join("、", missing));
+            AppendLog("[ INFO ] 只使用項目官方或官方上游綫路；每箇文件安裝前都會校核官方 SHA-256。");
             lblStatus.Text      = "正在准備安裝運行組件…";
             SetBusy(true, false);
-            var worker          = new Thread(() => RunComponentInstall(appDir));
-            worker.IsBackground = true;
-            worker.Start();
+
+            StartBackgroundThread(new Thread(() => RunComponentInstall(appDir)));
         }
 
         private void RunComponentInstall(string appDir)
@@ -990,7 +993,7 @@ namespace YtDlpGuiMvp
                                                       pgbDownload.Value = Math.Max(0, Math.Min(100, value));
                                                       lblStatus.Text    = message;
                                                   }),
-                                                  message => PostUi(() => AppendLog(message)));
+                                                  message => PostUi(() => AppendLog("[ INFO ] " + message)));
                 string[] remaining = ComponentInstaller.MissingComponents(appDir, true);
                 PostUi(() =>
                 {
@@ -1001,7 +1004,7 @@ namespace YtDlpGuiMvp
                         chkAria2c.Enabled = true;
                         pgbDownload.Value = 100;
                         lblStatus.Text    = "運行組件安裝完成，可以開始下載。";
-                        AppendLog("組件安裝完成：aria2c、deno、yt-dlp、ffmpeg、ffprobe均已就緒。");
+                        AppendLog("[ INFO ] 組件安裝完成：aria2c、deno、yt-dlp、ffmpeg、ffprobe均已就緒。");
                     }
                     else
                     {
@@ -1019,7 +1022,7 @@ namespace YtDlpGuiMvp
                     chkAria2c.Enabled = false;
                     lblStatus.Text    = "組件安裝失敗；已保留成功安裝的組件，請查看運行記録後重試。";
                     SetBusy(false);
-                    AppendLog("安裝失敗：" + ComponentInstaller.FriendlyNetworkMessage(ex));
+                    AppendLog("[ ERRO ] 安裝失敗：" + ComponentInstaller.FriendlyNetworkMessage(ex));
                 });
             }
         }
@@ -1048,9 +1051,8 @@ namespace YtDlpGuiMvp
             pgbDownload.Value   = 0;
             lblStatus.Text      = "正在檢查 yt-dlp 更新…";
             SetBusy(true, false);
-            var worker          = new Thread(() => RunCoreUpdate(ytDlp, appDir));
-            worker.IsBackground = true;
-            worker.Start();
+
+            StartBackgroundThread(new Thread(() => RunCoreUpdate(ytDlp, appDir)));
         }
 
         private void RunCoreUpdate(string ytDlp, string appDir)
@@ -1087,14 +1089,14 @@ namespace YtDlpGuiMvp
             }
             catch (Exception ex)
             {
-                PostUi(() => { SetBusy(false); lblStatus.Text = "更新失敗：" + ex.Message; AppendLog(ex.ToString()); });
+                PostUi(() => { SetBusy(false); lblStatus.Text = "更新失敗：" + ex.Message; AppendLog("[ EXCP ] " + ex.ToString()); });
             }
         }
 
         private void HandleUpdateLine(string line)
         {
             if (String.IsNullOrEmpty(line)) return;
-            PostUi(() => { AppendLog(line); lblStatus.Text = "正在檢查或下載 yt-dlp 更新…"; });
+            PostUi(() => { AppendLog("[ INFO ] " + line); lblStatus.Text = "正在檢查或下載 yt-dlp 更新…"; });
         }
 
         private static void KillProcessTree(Process process)
@@ -1109,6 +1111,73 @@ namespace YtDlpGuiMvp
                 killer.WaitForExit(5000);
             }
         }
+
+    #region Worker Thread
+        private void StartBackgroundThread(Thread worker)
+        {
+            if (null == worker) return;
+            worker.IsBackground = true;
+            worker.Start();
+        }
+    #endregion /* Worker Thread */
+
+    #region Execute Command
+        private void ExecuteCommand(string binary, string arguments)
+        {
+            if (string.IsNullOrEmpty(binary))    throw new ArgumentNullException($"binary 無效！");
+            if (string.IsNullOrEmpty(arguments)) throw new ArgumentNullException($"arguments 無效！");
+
+            var psi = new ProcessStartInfo
+            {
+                FileName               = binary,
+                Arguments              = arguments,
+                CreateNoWindow         = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError  = true,
+                StandardOutputEncoding = Encoding.Default,
+                StandardErrorEncoding  = Encoding.Default,
+                UseShellExecute        = false
+            };
+
+            try
+            {
+                using (var p = new Process())
+                {
+                    p.StartInfo           = psi;
+                    p.EnableRaisingEvents = true;
+                    p.ErrorDataReceived  += (s, e) =>
+                    {
+                        if (string.IsNullOrEmpty(e.Data) || string.IsNullOrWhiteSpace(e.Data)) return;
+                        PostUi(() => { SetBusy(true); AppendLog($"[ ERRO ]  {e.Data}"); });
+                    };
+                    p.Exited             += (s, e) => PostUi(() => {SetBusy(false);});
+                    p.OutputDataReceived += (s, e) =>
+                    {
+                        if (string.IsNullOrEmpty(e.Data) || string.IsNullOrWhiteSpace(e.Data)) return;
+                        PostUi(() => { SetBusy(true); AppendLog($"[ INFO ] {e.Data}"); });
+                    };
+
+                    if (!p.Start()) throw new InvalidOperationException(binary + " 啓動失敗。");
+                    p.BeginOutputReadLine();
+                    p.BeginErrorReadLine();
+                    p.WaitForExit();
+
+                    if (p.ExitCode != 0)
+                    {
+                        AppendLog($"[ WARN ] \"{psi.FileName} {psi.Arguments}\" exits with {p.ExitCode}");
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                PostUi(() => { SetBusy(false); AppendLog($"[ EXCP ] \"{psi.FileName} {psi.Arguments}\" => 操作取消"); chkCookie.Checked = false; });
+            }
+            catch (Exception ex)
+            {
+                PostUi(() => { SetBusy(false); AppendLog($"[ EXCP ] \"{psi.FileName} {psi.Arguments}\" => {ex.Message}"); chkCookie.Checked = false; });
+            }
+        }
+    #endregion /* Execute Command */
 
     #region Event Handler
         private void btnBrowse_EventHandler_Click(object sender, EventArgs e)
@@ -1127,7 +1196,7 @@ namespace YtDlpGuiMvp
             btnCancel.Enabled    = false;
             lblStatus.Text       = "正在取消…";
             try { KillProcessTree(currentProcess); }
-            catch (Exception ex) { AppendLog("取消失敗：" + ex.Message); }
+            catch (Exception ex) { AppendLog("[ WARN ] 取消失敗：" + ex.Message); }
         }
 
         private void btnDownload_EventHandler_Click(object sender, EventArgs e)
@@ -1216,11 +1285,9 @@ namespace YtDlpGuiMvp
             SetBusy(true);
             lblStatus.Text          = "正在分析鏈接……";
             var args                = BuildArguments(url, folder, appDir);
-            AppendLog("[Command] yt-dlp "+args+"\n\n");
+            AppendLog("[ CMMD ] yt-dlp "+args+"\n\n");
 
-            var worker              = new Thread(() => RunDownload(ytDlp, args, appDir, folder, subtitleMode, subtitleBefore, usedCookies));
-            worker.IsBackground     = true;
-            worker.Start();
+            StartBackgroundThread(new Thread(() => RunDownload(ytDlp, args, appDir, folder, subtitleMode, subtitleBefore, usedCookies)));
         }
 
         private void btnOpenDownloadFolder_EventHandler_Click(object sender, EventArgs e)

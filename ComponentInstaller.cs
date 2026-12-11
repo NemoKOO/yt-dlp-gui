@@ -26,8 +26,8 @@ namespace YtDlpGuiMvp
         // deno.exe
         internal const    string    DenoUrl                   = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip";
         internal const    string    DenoChecksumsUrl          = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip.sha256sum";
-        internal const    string    DenoBackupUrl             = "https://dl.deno.land/release/v2.9.8/deno-x86_64-pc-windows-msvc.zip";
-        internal const    string    DenoBackupChecksumsUrl    = "https://dl.deno.land/release/v2.9.8/deno-x86_64-pc-windows-msvc.zip.sha256sum";
+        internal const    string    DenoBackupUrl             = "https://dl.deno.land/release/v2.9.9/deno-x86_64-pc-windows-msvc.zip";
+        internal const    string    DenoBackupChecksumsUrl    = "https://dl.deno.land/release/v2.9.9/deno-x86_64-pc-windows-msvc.zip.sha256sum";
         // ffmpeg.exe & ffprobe.exe
         internal const    string    FfmpegUrl                 = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip";
         internal const    string    FfmpegChecksumsUrl        = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/checksums.sha256";

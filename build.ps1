@@ -13,9 +13,10 @@ $gui                    = Join-Path $projectDir 'yt-dlp-gui.exe'
 $testExe                = Join-Path $projectDir 'argument-tests.exe'
 
 cls
-if (-not (Test-Path -LiteralPath $compiler)) { throw 'The .NET Framework C# compiler was not found.' }
-if (      Test-Path -LiteralPath $gui      ) { del $gui     }
-if (      Test-Path -LiteralPath $testExe  ) { del $testExe }
+if (-not (Test-Path -LiteralPath $compiler    )) { throw 'The .NET Framework C# compiler was not found.' }
+if (      Test-Path -LiteralPath $gui          ) { del $gui     }
+if (      Test-Path -LiteralPath $testExe      ) { del $testExe }
+if (      Test-Path -LiteralPath $assemblyInfo ) { ls $assemblyInfo -File | ForEach-Object { $_.IsReadOnly = $false }; }
 
 $buildDate = (Get-Date).ToString('yyyy.MMdd')
 $buildTime = (Get-Date).ToString('yyyy.MMdd.HHmm')
